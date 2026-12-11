@@ -1,0 +1,454 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartPrint | Queue Management</title>
+<style>
+:root {
+ --bg:#f4f7fb;--card:#fff;--ink:#17243b;--muted:#718096;
+ --line:#e7edf5;--blue:#356df3;--blue2:#eaf0ff;
+ --green:#159b72;--amber:#d88b19;--red:#d95757;
+ --shadow:0 10px 30px rgba(28,48,84,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}
+header{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 4.5%;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:800;letter-spacing:-.5px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#477cff,#244fd0);display:grid;place-items:center;color:#fff;font-size:20px}
+.brand small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:1.5px;margin-top:-2px}
+.topright{display:flex;align-items:center;gap:14px}
+.live{color:var(--green);font-size:12px;font-weight:700}
+.live:before{content:"";display:inline-block;width:7px;height:7px;background:#22bd8a;border-radius:50%;margin-right:7px}
+.switch{background:#f0f3f8;padding:4px;border-radius:11px;display:flex;gap:3px}
+.switch button{border:0;background:transparent;padding:9px 15px;border-radius:8px;color:#68758a;font-weight:700;cursor:pointer}
+.switch button.active{background:#fff;color:var(--blue);box-shadow:0 2px 8px #15294d12}
+main{max-width:1280px;margin:30px auto;padding:0 26px}
+.heading{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px}
+.eyebrow{font-size:11px;color:var(--blue);font-weight:800;letter-spacing:1.7px;text-transform:uppercase}
+.heading h1{margin:5px 0 4px;font-size:27px;letter-spacing:-.8px}
+.sub{color:var(--muted)}
+.date{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.stat{padding:18px 20px;position:relative}
+.stat .label{color:var(--muted);font-size:12px;font-weight:600}
+.stat .num{font-size:28px;font-weight:800;margin-top:7px;letter-spacing:-1px}
+.stat .hint{font-size:11px;color:var(--muted);margin-top:3px}
+.stat .ico{position:absolute;right:18px;top:18px;width:35px;height:35px;border-radius:11px;background:var(--blue2);display:grid;place-items:center;color:var(--blue);font-size:17px}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);gap:18px}
+.panel{padding:20px}
+.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.panel h3{margin:0;font-size:15px}
+.muted{color:var(--muted);font-size:12px}
+.queue-table{width:100%;border-collapse:collapse;text-align:left}
+.queue-table th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#91a0b4;padding:11px 8px;border-bottom:1px solid var(--line)}
+.queue-table td{padding:13px 8px;border-bottom:1px solid #eff2f7;font-size:12px}
+.queue-table tr:last-child td{border:0}
+.student{font-weight:700;font-size:13px}
+.id{font-size:10px;color:var(--muted)}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800}
+.waiting{background:#fff4df;color:#b77913}
+.printing{background:#e8efff;color:#356df3}
+.done{background:#e5f7f0;color:#12845f}
+.urgent{color:#d34f4f;background:#fff0f0}
+.normal{color:#68758a;background:#f0f3f7}
+.actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.mini{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 8px;font-size:10px;font-weight:700;cursor:pointer;color:#53627a}
+.mini.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.mini:hover{filter:brightness(.96)}
+.side{display:flex;flex-direction:column;gap:18px}
+.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:11px;color:#65748a;font-weight:700;margin:11px 0 5px}
+input,select{width:100%;border:1px solid #dfe6f0;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);outline:none;font:inherit;font-size:12px}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #356df318}
+.btn{width:100%;border:0;background:var(--blue);color:#fff;border-radius:9px;padding:11px;font-weight:800;margin-top:14px;cursor:pointer}
+.btn:hover{background:#285bd6}
+.barline{display:flex;justify-content:space-between;font-size:11px;margin:13px 0 6px}
+.track{height:7px;border-radius:10px;background:#edf1f7;overflow:hidden}
+.fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#477cff,#6a9aff)}
+.studentview{max-width:900px;margin:35px auto}
+.lookup{display:flex;gap:8px}
+.lookup input{flex:1}
+.lookup button{width:auto;margin:0;padding:0 22px}
+.ticket{background:linear-gradient(125deg,#1d3f91,#356df3);color:white;border-radius:18px;padding:25px;margin-top:18px;box-shadow:0 15px 30px #315dd52b}
+.ticket small{opacity:.75;letter-spacing:1.5px;font-weight:700}
+.ticket h2{font-size:44px;margin:8px 0 0;letter-spacing:-2px}
+.ticket p{margin:0;opacity:.8}
+.ticketgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+.ticketmetric{background:#ffffff1b;border:1px solid #ffffff2c;border-radius:12px;padding:13px}
+.ticketmetric b{display:block;font-size:22px}
+.ticketmetric span{font-size:10px;opacity:.8}
+.progress{display:flex;gap:6px;margin:16px 0 7px}
+.progress i{height:7px;flex:1;border-radius:8px;background:#ffffff40}
+.progress i.on{background:#fff}
+.note{font-size:11px;opacity:.8}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.footer{text-align:center;color:#9aa6b7;font-size:10px;margin:24px 0}
+@media(max-width:850px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .layout{grid-template-columns:1fr}
+ .heading{align-items:flex-start;flex-direction:column;gap:8px}
+ .date{display:none}
+}
+@media(max-width:560px){
+ header{padding:0 14px}
+ .brand{font-size:16px}
+ .live{display:none}
+ .switch button{padding:8px;font-size:11px}
+ main{padding:0 13px;margin:22px auto}
+ .stats{gap:9px}
+ .stat{padding:14px}
+ .stat .num{font-size:23px}
+ .queue-table th:nth-child(4),.queue-table td:nth-child(4){display:none}
+ .panel{padding:14px}
+ .ticketgrid{grid-template-columns:1fr 1fr}
+ .ticketgrid .ticketmetric:last-child{grid-column:span 2}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="brand">
+  <div class="logo">▤</div>
+  <div>SmartPrint<small>QUEUE MANAGEMENT SYSTEM</small></div>
+ </div>
+ <div class="topright">
+  <span class="live">SYSTEM ACTIVE</span>
+  <div class="switch">
+   <button id="adminTab" class="active" onclick="show('admin')">Admin view</button>
+   <button id="studentTab" onclick="show('student')">Student view</button>
+  </div>
+ </div>
+</header>
+
+<main id="admin">
+ <div class="heading">
+  <div>
+   <div class="eyebrow">Operations overview</div>
+   <h1>Printing Queue Dashboard</h1>
+   <div class="sub">Monitor requests, manage jobs and keep the queue moving.</div>
+  </div>
+  <div class="date" id="today"></div>
+ </div>
+
+ <section class="stats">
+  <div class="stat">
+   <span class="ico">♙</span>
+   <div class="label">Students waiting</div>
+   <div class="num" id="waitingCount">0</div>
+   <div class="hint">Active queue requests</div>
+  </div>
+  <div class="stat">
+   <span class="ico">▤</span>
+   <div class="label">Pages pending</div>
+   <div class="num" id="pagesCount">0</div>
+   <div class="hint">Total pages to print</div>
+  </div>
+  <div class="stat">
+   <span class="ico">◷</span>
+   <div class="label">Avg. service time</div>
+   <div class="num" id="avgTime">3.0<span style="font-size:14px"> min</span></div>
+   <div class="hint">Estimated per request</div>
+  </div>
+  <div class="stat">
+   <span class="ico">✓</span>
+   <div class="label">Completed today</div>
+   <div class="num" id="doneCount">0</div>
+   <div class="hint">Successfully processed</div>
+  </div>
+ </section>
+
+ <div class="layout">
+  <section class="panel">
+   <div class="panelhead">
+    <div>
+     <h3>Live print queue</h3>
+     <div class="muted">Requests are displayed in queue order</div>
+    </div>
+    <span class="pill printing">● LIVE QUEUE</span>
+   </div>
+   <div style="overflow-x:auto">
+    <table class="queue-table">
+     <thead>
+      <tr>
+       <th>Token / Student</th>
+       <th>Pages</th>
+       <th>Priority</th>
+       <th>Est. wait</th>
+       <th>Status / Action</th>
+      </tr>
+     </thead>
+     <tbody id="queueBody"></tbody>
+    </table>
+   </div>
+  </section>
+
+  <aside class="side">
+   <section class="panel">
+    <div class="panelhead">
+     <h3>＋ Add print request</h3>
+     <span class="muted">New job</span>
+    </div>
+    <form id="addForm">
+     <label>Student name</label>
+     <input id="name" placeholder="e.g. Aditi Sharma" required>
+     <div class="formrow">
+      <div>
+       <label>Student ID</label>
+       <input id="sid" placeholder="e.g. 24CSE018" required>
+      </div>
+      <div>
+       <label>Number of pages</label>
+       <input id="pages" type="number" min="1" max="500" value="5" required>
+      </div>
+     </div>
+     <label>Priority</label>
+     <select id="priority">
+      <option value="Normal">Normal</option>
+      <option value="Urgent">Urgent</option>
+     </select>
+     <button class="btn" type="submit">Add to queue →</button>
+    </form>
+   </section>
+
+   <section class="panel">
+    <div class="panelhead">
+     <h3>Queue insights</h3>
+     <span class="muted">Today</span>
+    </div>
+    <div class="barline"><span>Queue capacity used</span><b id="capacityText">0%</b></div>
+    <div class="track"><div class="fill" id="capacityBar" style="width:0%"></div></div>
+    <div class="barline"><span>Normal priority</span><b id="normalCount">0</b></div>
+    <div class="barline"><span>Urgent priority</span><b id="urgentCount">0</b></div>
+    <div class="barline"><span>Estimated total clearance</span><b id="clearTime">0 min</b></div>
+   </section>
+  </aside>
+ </div>
+ <div class="footer">SMARTPRINT • Smart Printing Queue Management & Waiting-Time Prediction • Prototype demonstration</div>
+</main>
+
+<main id="student" class="studentview" style="display:none">
+ <div class="heading">
+  <div>
+   <div class="eyebrow">Student self-service</div>
+   <h1>Track your print request</h1>
+   <div class="sub">Enter your queue token to see your position and estimated waiting time.</div>
+  </div>
+ </div>
+ <section class="panel">
+  <div class="panelhead">
+   <h3>Find your queue status</h3>
+   <span class="muted">Example token: SP-024</span>
+  </div>
+  <div class="lookup">
+   <input id="tokenInput" placeholder="Enter token (e.g. SP-024)">
+   <button class="btn" onclick="lookup()">Track request</button>
+  </div>
+  <div id="studentResult">
+   <div class="empty">⌕<br><br>Enter your token to view your live queue status.</div>
+  </div>
+ </section>
+ <div class="footer">Your estimated waiting time updates whenever the queue changes.</div>
+</main>
+
+<script>
+const seed = [
+ {token:'SP-021',name:'Aarav Mehta',sid:'24CSE011',pages:12,priority:'Normal',status:'Printing'},
+ {token:'SP-022',name:'Diya Nair',sid:'24CSE026',pages:8,priority:'Urgent',status:'Waiting'},
+ {token:'SP-023',name:'Rohan Kumar',sid:'24CSE034',pages:20,priority:'Normal',status:'Waiting'},
+ {token:'SP-024',name:'Ananya Rao',sid:'24CSE041',pages:6,priority:'Normal',status:'Waiting'},
+ {token:'SP-025',name:'Kabir Shah',sid:'24CSE052',pages:15,priority:'Urgent',status:'Waiting'}
+];
+
+let jobs = JSON.parse(localStorage.getItem('smartprint_v2') || 'null') || seed;
+let completed = Number(localStorage.getItem('smartprint_done') || 2);
+let next = 26;
+const avg = 3;
+
+function save(){
+ localStorage.setItem('smartprint_v2',JSON.stringify(jobs));
+ localStorage.setItem('smartprint_done',completed);
+}
+
+function active(){
+ return jobs.filter(j => j.status !== 'Completed');
+}
+
+function waitFor(index){
+ return Math.max(0,index) * avg;
+}
+
+function esc(s){
+ return String(s).replace(/[&<>"']/g,c => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function render(){
+ const list = active();
+
+ document.getElementById('waitingCount').textContent = list.length;
+ document.getElementById('pagesCount').textContent =
+  list.reduce((a,j) => a + Number(j.pages),0);
+ document.getElementById('avgTime').innerHTML =
+  avg.toFixed(1) + '<span style="font-size:14px"> min</span>';
+ document.getElementById('doneCount').textContent = completed;
+
+ const body = document.getElementById('queueBody');
+ body.innerHTML = '';
+
+ if(!list.length){
+  body.innerHTML = '<tr><td colspan="5" class="empty">No pending print requests.</td></tr>';
+ }
+
+ list.forEach((j,i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+   <td>
+    <div class="student">${j.token}</div>
+    <div class="id">${esc(j.name)} · ${esc(j.sid)}</div>
+   </td>
+   <td>${j.pages}</td>
+   <td><span class="pill ${j.priority === 'Urgent' ? 'urgent' : 'normal'}">${j.priority}</span></td>
+   <td><b>${waitFor(i)} min</b></td>
+   <td>
+    <div class="actions">
+     <span class="pill ${j.status === 'Printing' ? 'printing' : 'waiting'}">${j.status}</span>
+     <button class="mini primary" onclick="advance('${j.token}')">
+      ${j.status === 'Printing' ? 'Complete' : 'Start'}
+     </button>
+    </div>
+   </td>`;
+  body.appendChild(tr);
+ });
+
+ const urgent = list.filter(j => j.priority === 'Urgent').length;
+ document.getElementById('urgentCount').textContent = urgent;
+ document.getElementById('normalCount').textContent = list.length - urgent;
+
+ let cap = Math.min(100,Math.round(list.length / 12 * 100));
+ document.getElementById('capacityText').textContent = cap + '%';
+ document.getElementById('capacityBar').style.width = cap + '%';
+ document.getElementById('clearTime').textContent = (list.length * avg) + ' min';
+}
+
+function advance(token){
+ let j = jobs.find(x => x.token === token);
+ if(!j) return;
+
+ if(j.status === 'Printing'){
+  j.status = 'Completed';
+  completed++;
+ }else{
+  jobs.forEach(x => {
+   if(x.status === 'Printing') x.status = 'Waiting';
+  });
+  j.status = 'Printing';
+ }
+
+ save();
+ render();
+
+ if(document.getElementById('tokenInput').value.trim()){
+  lookup();
+ }
+}
+
+document.getElementById('addForm').addEventListener('submit',e => {
+ e.preventDefault();
+
+ let highest = Math.max(25,...jobs.map(j => Number(j.token.split('-')[1]) || 0));
+ let token = 'SP-' + String(highest + 1).padStart(3,'0');
+
+ jobs.push({
+  token,
+  name:document.getElementById('name').value.trim(),
+  sid:document.getElementById('sid').value.trim(),
+  pages:Number(document.getElementById('pages').value),
+  priority:document.getElementById('priority').value,
+  status:'Waiting'
+ });
+
+ save();
+ render();
+ e.target.reset();
+ document.getElementById('pages').value = 5;
+
+ alert('Request added successfully. Student token: ' + token);
+});
+
+function lookup(){
+ let token = document.getElementById('tokenInput').value.trim().toUpperCase();
+ let j = jobs.find(x => x.token.toUpperCase() === token);
+ let out = document.getElementById('studentResult');
+
+ if(!j){
+  out.innerHTML = '<div class="empty">No request found for that token. Check the token and try again.</div>';
+  return;
+ }
+
+ if(j.status === 'Completed'){
+  out.innerHTML = `
+   <div class="ticket">
+    <small>PRINT REQUEST · ${j.token}</small>
+    <h2>Completed ✓</h2>
+    <p>Your print job has been marked as completed.</p>
+    <div class="ticketgrid">
+     <div class="ticketmetric"><b>${j.pages}</b><span>Pages printed</span></div>
+     <div class="ticketmetric"><b>Done</b><span>Current status</span></div>
+     <div class="ticketmetric"><b>—</b><span>Queue position</span></div>
+    </div>
+   </div>`;
+  return;
+ }
+
+ let list = active();
+ let idx = list.findIndex(x => x.token === j.token);
+ let ahead = idx;
+ let mins = waitFor(idx);
+ let position = idx + 1;
+
+ out.innerHTML = `
+  <div class="ticket">
+   <small>YOUR PRINT TOKEN · ${j.token}</small>
+   <h2>${mins} min</h2>
+   <p>Estimated time until your job starts printing</p>
+   <div class="ticketgrid">
+    <div class="ticketmetric"><b>${ahead}</b><span>Students ahead</span></div>
+    <div class="ticketmetric"><b>${position}</b><span>Your queue position</span></div>
+    <div class="ticketmetric"><b>${j.pages}</b><span>Your pages</span></div>
+   </div>
+   <div class="progress">
+    ${list.slice(0,Math.min(position,8)).map((_,i) => `<i class="${i < position ? 'on' : ''}"></i>`).join('')}
+   </div>
+   <div class="note">
+    Status: ${j.status} · Priority: ${j.priority} ·
+    Estimate based on ${avg} minutes per request.
+   </div>
+  </div>`;
+}
+
+function show(which){
+ document.getElementById('admin').style.display =
+  which === 'admin' ? 'block' : 'none';
+
+ document.getElementById('student').style.display =
+  which === 'student' ? 'block' : 'none';
+
+ document.getElementById('adminTab').classList.toggle('active',which === 'admin');
+ document.getElementById('studentTab').classList.toggle('active',which === 'student');
+}
+
+document.getElementById('today').textContent =
+ new Date().toLocaleDateString('en-IN',{
+  weekday:'long',day:'numeric',month:'long',year:'numeric'
+ });
+
+render();
+</script>
+</body>
+</html>
+l>
